@@ -78,6 +78,10 @@
           "ReleaseMetadataName": "SharedScans.Reloaded.ReleaseMetadata.json"
         }
       }
+    },
+    "GameBanana": {
+      "ItemType": "Mod",
+      "ItemId": 764563
     }
   },
   "IsUniversalMod": false,
