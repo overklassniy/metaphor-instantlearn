@@ -58,9 +58,9 @@ jobs:
         with:
           dotnet-version: '9.0.x'
 
-      - name: Build
+      - name: Publish
         if: steps.check.outputs.exists == 'false'
-        run: dotnet build src/mf.instantlearn.csproj -c Release --nologo
+        run: dotnet publish src/mf.instantlearn.csproj -c Release --nologo
 
       - name: Package
         if: steps.check.outputs.exists == 'false'
@@ -68,7 +68,7 @@ jobs:
           set -e
           mkdir -p artifact/mf.instantlearn
           cp ModConfig.json mf.instantlearn.png artifact/mf.instantlearn/
-          cp build/mf.instantlearn.dll build/MF.Toolkit.Interfaces.dll artifact/mf.instantlearn/
+          cp build/publish/mf.instantlearn.dll build/publish/MF.Toolkit.Interfaces.dll artifact/mf.instantlearn/
           cd artifact
           zip -r ../mf.instantlearn.zip mf.instantlearn
           cd ..

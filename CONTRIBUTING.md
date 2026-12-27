@@ -16,7 +16,7 @@ dotnet build src/mf.instantlearn.csproj -c Release
 
 The build outputs `mf.instantlearn.dll` and its dependencies into `build/` at the repository root. That folder is git-ignored.
 
-To test a local build in-game, mirror the release package layout: copy `ModConfig.json`, `mf.instantlearn.png`, `build/mf.instantlearn.dll`, and `build/MF.Toolkit.Interfaces.dll` into a `mf.instantlearn` folder inside your Reloaded-II mods directory, then launch the game.
+To test a local build in-game, mirror the release package layout: run `dotnet publish src/mf.instantlearn.csproj -c Release` (outputs to `build/publish/`, including `MF.Toolkit.Interfaces.dll`), then copy `ModConfig.json`, `mf.instantlearn.png`, `build/publish/mf.instantlearn.dll`, and `build/publish/MF.Toolkit.Interfaces.dll` into a `mf.instantlearn` folder inside your Reloaded-II mods directory, and launch the game.
 
 ## Versioning and releases
 
