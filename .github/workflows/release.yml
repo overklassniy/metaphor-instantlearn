@@ -1,0 +1,85 @@
+name: Build and Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ModConfig.json'
+      - 'src/**'
+      - 'mf.instantlearn.png'
+      - '.github/workflows/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read mod version
+        id: version
+        run: |
+          VERSION=$(jq -r '.ModVersion' ModConfig.json)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "ModVersion: $VERSION"
+
+      - name: Verify version sync
+        run: |
+          MOD_VERSION=$(jq -r '.ModVersion' ModConfig.json)
+          CSPROJ_VERSION=$(grep -oP '(?<=<Version>)[^<]+' src/mf.instantlearn.csproj | head -n1)
+          if [ "$MOD_VERSION" != "$CSPROJ_VERSION" ]; then
+            echo "::error::Version mismatch: ModConfig.json=$MOD_VERSION, csproj=$CSPROJ_VERSION"
+            exit 1
+          fi
+          echo "Versions in sync: $MOD_VERSION"
+
+      - name: Check for existing release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release $VERSION already exists — skipping."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-dotnet@v4
+        if: steps.check.outputs.exists == 'false'
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Build
+        if: steps.check.outputs.exists == 'false'
+        run: dotnet build src/mf.instantlearn.csproj -c Release --nologo
+
+      - name: Package
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          set -e
+          mkdir -p artifact/mf.instantlearn
+          cp ModConfig.json mf.instantlearn.png artifact/mf.instantlearn/
+          cp build/mf.instantlearn.dll build/MF.Toolkit.Interfaces.dll artifact/mf.instantlearn/
+          cd artifact
+          zip -r ../mf.instantlearn.zip mf.instantlearn
+          cd ..
+          unzip -l mf.instantlearn.zip
+
+      - name: Create tag and GitHub Release
+        if: steps.check.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          gh release create "$VERSION" mf.instantlearn.zip \
+            --title "mf.instantlearn $VERSION" \
+            --notes "Automated release of mf.instantlearn $VERSION"
